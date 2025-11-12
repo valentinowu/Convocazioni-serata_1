@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Convocazioni Serata</title>
+    <!-- Caricamento di Tailwind CSS per uno stile moderno e responsive -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Poppins per i titoli e Inter per il corpo -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Poppins:wght@700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7fafc; /* Grigio chiaro */
+        }
+        .title-font {
+            font-family: 'Poppins', sans-serif;
+        }
+        .hero-bg {
+            /* Sfumatura fucsia/viola per l'header */
+            background-image: linear-gradient(135deg, #f5d0fe 0%, #a21caf 100%); 
+        }
+        .text-shadow-dark {
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.2);
+        }
+        /* Stile per l'effetto di ingrandimento/premium al passaggio del mouse */
+        .card-item:hover {
+            transform: scale(1.03); /* L'effetto premium richiesto */
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        /* Aumento lo spessore dell'offset per la selezione */
+        .ring-offset-4 {
+            --tw-ring-offset-width: 4px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Modale per i suggerimenti Gemini (Modal esistente) -->
+    <div id="gemini-modal" class="fixed inset-0 bg-black bg-opacity-70 z-50 hidden flex items-center justify-center p-4" onclick="document.getElementById('gemini-modal').classList.add('hidden')">
+        <div class="bg-white rounded-xl shadow-2xl p-6 w-full max-w-md animate-in zoom-in-75" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center mb-4 border-b pb-2">
+                <h3 id="modal-title" class="text-xl font-bold text-fuchsia-700 title-font"></h3>
+                <button onclick="document.getElementById('gemini-modal').classList.add('hidden')" class="text-gray-400 hover:text-gray-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <p id="modal-content" class="text-gray-700 mb-4"></p>
+            <div id="modal-footer" class="text-sm text-gray-500 italic border-t pt-2"></div>
+        </div>
+    </div>
+
+    <!-- Modale di Conferma Selezione Spettacolare (NUOVO) -->
+    <div id="confirmation-modal" class="fixed inset-0 bg-black bg-opacity-80 z-50 hidden flex items-center justify-center p-4" onclick="this.classList.add('hidden')">
+        <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-sm text-center transform scale-95 transition duration-300 ease-out animate-in zoom-in-50" onclick="event.stopPropagation()">
+            <div class="text-8xl mb-4">
+                <span class="text-yellow-400">⭐</span> 
+            </div>
+            <h3 class="text-4xl font-extrabold text-gray-800 title-font mb-2">
+                <span id="confirm-product-name" class="text-fuchsia-600"></span> 😜
+            </h3>
+            <p class="text-3xl text-fuchsia-500 font-bold mb-6">
+                +1
+            </p>
+            <button onclick="document.getElementById('confirmation-modal').classList.add('hidden')" class="bg-fuchsia-600 text-white font-semibold py-2 px-6 rounded-full shadow-lg hover:bg-fuchsia-700 transition duration-300 transform hover:scale-105">
+                Ancora
+            </button>
+        </div>
+    </div>
+
+    <!-- Header / Navigazione -->
+    <header class="bg-white shadow-lg sticky top-0 z-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Logo -->
+                <a href="#" class="text-2xl font-bold text-fuchsia-600 tracking-wider title-font">
+                    Convocazioni Serata
+                </a>
+                <!-- Link di Navigazione (aggiornato con i link alle sezioni) -->
+                <nav class="hidden md:flex space-x-8">
+                    <a href="#birre" class="text-gray-600 hover:text-fuchsia-500 transition duration-150">Birre</a>
+                    <a href="#superalcolici" class="text-gray-600 hover:text-fuchsia-500 transition duration-150">Superalcolici</a>
+                    <a href="#bibite" class="text-gray-600 hover:text-fuchsia-500 transition duration-150">Bibite</a>
+                </nav>
+                <!-- Bottone Mobile Menu -->
+                <button id="mobile-menu-button" class="md:hidden p-2 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100 transition duration-150">
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <!-- Menu Mobile -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white shadow-md">
+            <a href="#birre" class="block px-4 py-2 text-sm text-gray-700 hover:bg-fuchsia-50 hover:text-fuchsia-600">Birre</a>
+            <a href="#superalcolici" class="block px-4 py-2 text-sm text-gray-700 hover:bg-fuchsia-50 hover:text-fuchsia-600">Superalcolici</a>
+            <a href="#bibite" class="block px-4 py-2 text-sm text-gray-700 hover:bg-fuchsia-50 hover:text-fuchsia-600">Bibite</a>
+        </div>
+    </header>
+
+    <!-- Sezione Hero Principale -->
+    <main class="flex-grow">
+        <section class="hero-bg py-20 sm:py-32">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                <h1 class="text-4xl sm:text-6xl font-extrabold text-fuchsia-900 mb-4 leading-tight text-shadow-dark title-font">
+                    Pronto a far serata?
+                </h1>
+                <p class="text-xl sm:text-2xl text-fuchsia-800 mb-8 max-w-3xl mx-auto">
+                    Scegli il tuo drink perfetto tra birre, distillati e bibite. Tutta la nostra selezione, in un solo menù.
+                </p>
+                <a href="#catalogo" class="inline-block bg-fuchsia-600 text-white font-semibold py-3 px-8 rounded-full shadow-xl hover:bg-fuchsia-700 transition duration-300 transform hover:scale-105">
+                    Vai al Menù Completo
+                </a>
+            </div>
+        </section>
+
+        <!-- Riepilogo Selezione - La Tua Formazione -->
+        <section id="selection-summary" class="hidden bg-gray-50 border-t-4 border-b-4 border-fuchsia-400 py-6 mb-8">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <h3 class="text-3xl font-extrabold text-fuchsia-800 mb-4 text-center title-font">
+                    La Tua Formazione (<span id="summary-count">0</span>)
+                </h3>
+                
+                <div id="summary-list" class="grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
+                    <!-- I prodotti selezionati appariranno qui, divisi per categoria -->
+                    
+                    <div id="summary-birre" class="bg-amber-50 p-4 rounded-xl shadow-lg border-t-4 border-amber-500">
+                        <h4 class="font-bold text-amber-800 mb-3 text-xl">Birre 🍺</h4>
+                        <div id="list-birre" class="space-y-2"></div>
+                    </div>
+
+                    <div id="summary-superalcolici" class="bg-emerald-50 p-4 rounded-xl shadow-lg border-t-4 border-emerald-600">
+                        <h4 class="font-bold text-emerald-800 mb-3 text-xl">Superalcolici 🥃</h4>
+                        <div id="list-superalcolici" class="space-y-2"></div>
+                    </div>
+                    
+                    <div id="summary-bibite" class="bg-sky-50 p-4 rounded-xl shadow-lg border-t-4 border-sky-500">
+                        <h4 class="font-bold text-sky-800 mb-3 text-xl">Bibite 🥤</h4>
+                        <div id="list-bibite" class="space-y-2"></div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- Sezione Catalogo Generale -->
+        <section id="catalogo" class="py-16 sm:py-24">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <h2 class="text-4xl font-extrabold text-center text-gray-800 mb-16 title-font">Il Nostro Roaster</h2>
+
+                <!-- Sottosezione 1: Birre (Ambra/Giallo) -->
+                <div id="birre" class="mb-20">
+                    <h3 class="text-3xl font-bold text-amber-700 mb-8 border-b-2 border-amber-300 pb-2 title-font">🍺 Birre</h3>
+                    <div id="beer-catalog-grid" class="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4 md:gap-8">
+                        <!-- Le schede birra verranno generate qui dal JavaScript -->
+                    </div>
+                </div>
+
+                <!-- Sottosezione 2: Superalcolici (Verde Scuro) -->
+                <div id="superalcolici" class="mb-20">
+                    <h3 class="text-3xl font-bold text-emerald-700 mb-8 border-b-2 border-emerald-300 pb-2 title-font">🥃 Superalcolici</h3>
+                    <div id="spirits-catalog-grid" class="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4 md:gap-8">
+                        <!-- Le schede superalcolici verranno generate qui dal JavaScript -->
+                    </div>
+                </div>
+                
+                <!-- Sottosezione 3: Bibite (Blu/Azzurro) -->
+                <div id="bibite" class="mb-20">
+                    <h3 class="text-3xl font-bold text-sky-600 mb-8 border-b-2 border-sky-300 pb-2 title-font">🥤 Bibite</h3>
+                    <div id="softdrinks-catalog-grid" class="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4 md:gap-8">
+                        <!-- Le schede bibite verranno generate qui dal JavaScript -->
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white py-6 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-sm">
+            <p>&copy; <span id="current-year"></span> Convocazioni Serata. Tutti i diritti riservati.</p>
+            <p class="mt-2 text-gray-400">Bevete responsabilmente. 🔞</p>
+        </div>
+    </footer>
+
+    <!-- Logica JavaScript per il menu mobile, la generazione delle schede e l'interattività LLM -->
+    <script>
+        // Variabile globale per tracciare gli elementi selezionati
+        let selectedItems = new Map(); // Mappa: {name: count, type}
+        const apiKey = "";
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+        /** Funzione robusta per scappare caratteri speciali per l'uso nei valori degli attributi CSS Selector (es. apostrofi) */
+        function escapeCssValue(s) {
+            if (!s) return '';
+            // Escape backslash, then escape single quote (') with its hex code (\27) 
+            // The hex code is necessary to prevent breakage in document.querySelectorAll
+            return s.replace(/\\/g, '\\\\').replace(/'/g, '\\27 ');
+        }
+
+        /** Mostra un Toast di notifica spettacolare (Ora è un modale) */
+        function showConfirmationModal(productName) {
+            const modal = document.getElementById('confirmation-modal');
+            const productNameEl = document.getElementById('confirm-product-name');
+            
+            productNameEl.textContent = productName; // Mostra solo il nome del prodotto
+            modal.classList.remove('hidden');
+
+            // Nasconde automaticamente il modale dopo 2.5 secondi, ma l'utente può cliccare sul bottone per chiuderlo prima
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 2500); 
+        }
+
+        // --- DATA DEL MENÙ (Mantenuta) ---
+        const beers = [
+            { name: "Birra Moretti", style: "Pale Lager", notes: "Lager tradizionale italiana, bilanciata e facile da bere.", abv: "4.6%", logoText: "Moretti", type: 'birra' },
+            { name: "Ichnusa", style: "Lager di Sardegna", notes: "Birra sarda dal gusto secco e un amaro moderato, colore chiaro.", abv: "4.7%", logoText: "Ichnusa", type: 'birra' },
+            { name: "Guinness", style: "Irish Dry Stout", notes: "Note di orzo tostato e caffè, cremosità distintiva grazie all'azoto.", abv: "4.2%", logoText: "Guinness", type: 'birra' },
+            { name: "Raffo", style: "Lager Tarantina", notes: "Lager storica del sud Italia, leggera e dissetante, con un carattere deciso.", abv: "4.7%", logoText: "Raffo", type: 'birra' },
+            { name: "Asahi Super Dry", style: "Dry Lager Giapponese", notes: "Gusto estremamente secco (Super Dry), pulito e rinfrescante, tipico giapponese.", abv: "5.0%", logoText: "Asahi", type: 'birra' },
+            { name: "Edelmeister", style: "Lager/Pilsner", notes: "Una lager europea chiara e di facile bevibilità.", abv: "4.0%", logoText: "Edelmeister", type: 'birra' },
+            { name: "Peroni Nastro Azzurro", style: "Premium Lager", notes: "Birra premium italiana dal gusto secco e fragrante, note di mais.", abv: "5.1%", logoText: "Peroni", type: 'birra' },
+            { name: "Leffe Blonde", style: "Belgian Blonde Abbey Ale", notes: "Birra d'Abbazia, dolce e fruttata, con un caldo finale speziato.", abv: "6.6%", logoText: "Leffe", type: 'birra' },
+            { name: "Heineken", style: "Euro Pale Lager", notes: "Birra internazionale, gusto pulito con una leggera amarezza erbacea.", abv: "5.0%", logoText: "Heineken", type: 'birra' },
+            { name: "Beck's", style: "German Pilsner", notes: "Pilsner tedesca classica, luppolata con un finale amarognolo.", abv: "5.0%", logoText: "Beck's", type: 'birra' },
+            { name: "Bavaria Premium", style: "Euro Pale Lager", notes: "Lager olandese chiara, dal gusto pulito e leggero.", abv: "5.0%", logoText: "Bavaria", type: 'birra' },
+            { name: "Menabrea Original", style: "Premium Lager", notes: "Lager italiana storica, dal gusto pieno e raffinato, con malto d'orzo.", abv: "4.8%", logoText: "Menabrea", type: 'birra' },
+        ];
+
+        const spirits = [
+            // Superalcolici aggiornati
+            { name: "Jagermeister", style: "Liquore d'Erbe Tedesco", notes: "Miscela complessa di 56 erbe, spezie e radici. Servito freddo.", abv: "35%", logoText: "Jager", type: 'superalcolico' },
+            { name: "Cointreau", style: "Triple Sec", notes: "Liquore all'arancia, dolce e amaro, essenziale nei cocktail.", abv: "40%", logoText: "Cointreau", type: 'superalcolico' },
+            { name: "Disaronno", style: "Amaretto Italiano", notes: "Sapore distintivo di mandorle e vaniglia. Ottimo liscio o con ghiaccio.", abv: "28%", logoText: "Disaronno", type: 'superalcolico' },
+            { name: "Disaronno Velvet", style: "Liquore Crema", notes: "Versione cremosa e vellutata di Disaronno, servito freddo.", abv: "17%", logoText: "Velvet", type: 'superalcolico' },
+            { name: "Amaretto alle Mandorle", style: "Liquore Artigianale", notes: "Ricetta classica a base di mandorle dolci e amare.", abv: "28%", logoText: "Amaretto", type: 'superalcolico' }, 
+            { name: "Jagdstolz", style: "Amarezza Botanica", notes: "Liquore alle erbe, simile allo Jager ma con un profilo più intenso.", abv: "35%", logoText: "Jagdstolz", type: 'superalcolico' },
+            { name: "Amaro Montenegro", style: "Amaro Italiano", notes: "Miscela segreta di 40 erbe. Dolce e amaro, ottimo digestivo.", abv: "23%", logoText: "Montenegro", type: 'superalcolico' },
+            { name: "Amaro del Capo", style: "Amaro Calabrese", notes: "Note di arancia dolce, liquirizia e menta. Servito glaciale.", abv: "35%", logoText: "Capo", type: 'superalcolico' },
+            { name: "Jack Daniel's No. 7", style: "Tennessee Whiskey", notes: "Morbido e affumicato grazie al processo di filtraggio a carbone.", abv: "40%", logoText: "Jack D", type: 'superalcolico' },
+            { name: "Pampero Blanco", style: "Rum Bianco Leggero", notes: "Rum venezuelano chiaro e pulito, ideale per Mojito e Cuba Libre.", abv: "40%", logoText: "Pampero", type: 'superalcolico' },
+            { name: "Keglevic Dry", style: "Vodka Ungherese", notes: "Vodka dal gusto secco e puro, base versatile per cocktail.", abv: "38%", logoText: "Keglevic", type: 'superalcolico' },
+            { name: "Absolut Vodka", style: "Vodka Svedese", notes: "Gusto pulito e corposo. Distillata interamente da grano invernale.", abv: "40%", logoText: "Absolut", type: 'superalcolico' },
+            { name: "Gin Bombay Sapphire", style: "London Dry Gin", notes: "Aromi floreali e agrumati dati da 10 botaniche esotiche.", abv: "40%", logoText: "Bombay", type: 'superalcolico' },
+            { name: "Captain Morgan Spiced Gold", style: "Rum Speziato Caraibico", notes: "Il classico rum speziato scuro con sentori di vaniglia e caramello. Ottimo con Cola.", abv: "35%", logoText: "Morgan", type: 'superalcolico' },
+        ];
+
+        const softDrinks = [
+            // Bibite
+            { name: "Lemon Soda", style: "Bibita Gassata al Limone", notes: "Gusto intenso e rinfrescante di limoni italiani.", abv: "0%", logoText: "Lemon", type: 'bibita' },
+            { name: "Acqua Tonica", style: "Tonic Premium", notes: "Frizzante e pulita, esalta ogni distillato. Ideale con i Gin.", abv: "0%", logoText: "Tonic", type: 'bibita' },
+            { name: "Coca-Cola Original", style: "Cola Classica", notes: "La bibita gassata più famosa al mondo. Il gusto inconfondibile.", abv: "0%", logoText: "Coca", type: 'bibita' },
+            { name: "Fanta Orange", style: "Bibita Gassata all'Arancia", notes: "Frizzante e fruttata con vero succo d'arancia.", abv: "0%", logoText: "Fanta", type: 'bibita' },
+            { name: "Sprite", style: "Bibita Gassata Lemon-Lime", notes: "Rinfrescante combinazione di limone e lime.", abv: "0%", logoText: "Sprite", type: 'bibita' },
+        ];
+
+        // Raggruppa tutti i dati per facilitare la ricerca
+        const allItems = [...beers, ...spirits, ...softDrinks];
+        const itemMap = new Map(allItems.map(item => [item.name, item]));
+
+        // Mappa dei colori per i placeholder e gli anelli di selezione:
+        const colorMap = {
+            'birra': {
+                ring: 'ring-amber-500', 
+                bg: 'FCD34D', 
+                text: '92400E', 
+                badgeBg: 'bg-amber-100', 
+                badgeText: 'text-amber-800' 
+            },
+            'superalcolico': {
+                ring: 'ring-emerald-600', 
+                bg: '34D399', 
+                text: '064E3B', 
+                badgeBg: 'bg-emerald-100', 
+                badgeText: 'text-emerald-800' 
+            },
+            'bibita': {
+                ring: 'ring-sky-500', 
+                bg: '7DD3FC', 
+                text: '0369A1', 
+                badgeBg: 'bg-sky-100', 
+                badgeText: 'text-sky-800' 
+            },
+        };
+
+        // --- FUNZIONI DI INTERAZIONE ---
+
+        /** Funzione per chiamare l'API di Gemini con backoff esponenziale */
+        async function callGeminiApi(prompt, systemInstruction, retries = 3) {
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                systemInstruction: { parts: [{ text: systemInstruction }] },
+                tools: [{ "google_search": {} }], // Uso del grounding per risposte aggiornate
+            };
+
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        if (response.status === 429 && i < retries - 1) {
+                            const delay = Math.pow(2, i) * 1000;
+                            console.log(`Rate limit esaurito. Riprovo tra ${delay / 1000}s...`);
+                            await new Promise(resolve => setTimeout(resolve, delay));
+                            continue;
+                        }
+                        throw new Error(`Errore API: ${response.status} ${response.statusText}`);
+                    }
+
+                    const result = await response.json();
+                    const candidate = result.candidates?.[0];
+
+                    if (candidate && candidate.content?.parts?.[0]?.text) {
+                        const text = candidate.content.parts[0].text;
+                        let sources = [];
+                        const groundingMetadata = candidate.groundingMetadata;
+
+                        if (groundingMetadata && groundingAttributions) {
+                            sources = groundingMetadata.groundingAttributions
+                                .map(attr => ({ uri: attr.web?.uri, title: attr.web?.title }))
+                                .filter(source => source.uri && source.title);
+                        }
+
+                        return { text, sources };
+                    }
+                    throw new Error("Risposta API vuota o inattesa.");
+
+                } catch (error) {
+                    console.error("Errore durante la chiamata a Gemini:", error);
+                    if (i === retries - 1) {
+                        return { text: "Mi scuso, ma non è stato possibile generare il suggerimento in questo momento. Riprova più tardi.", sources: [] };
+                    }
+                }
+            }
+        }
+
+        /** Gestisce l'azione LLM (Curiosità o Cocktail) */
+        async function handleGeminiAction(type, name, style, event) {
+            event.stopPropagation(); // Impedisce che l'evento di selezione venga attivato
+
+            const modal = document.getElementById('gemini-modal');
+            const titleEl = document.getElementById('modal-title');
+            const contentEl = document.getElementById('modal-content');
+            const footerEl = document.getElementById('modal-footer');
+
+            // Stato di caricamento
+            titleEl.textContent = `Sto cercando...`;
+            contentEl.innerHTML = `<div class="flex items-center justify-center space-x-2 text-fuchsia-600"><svg class="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg><p>Richiesta a Gemini in corso...</p></div>`;
+            footerEl.innerHTML = '';
+            modal.classList.remove('hidden');
+
+            let prompt, systemPrompt, modalTitle;
+
+            if (type === 'superalcolico') {
+                modalTitle = `🍸 Suggerimento Cocktail per ${name}`;
+                prompt = `Suggerisci un cocktail popolare da fare con ${name} (${style}). Fornisci una breve descrizione del cocktail e i suoi ingredienti principali. Rispondi in italiano.`;
+                systemPrompt = "Sei un barman esperto. Rispondi con una breve descrizione del cocktail e gli ingredienti principali in modo amichevole e conciso. Non includi le istruzioni per la preparazione.";
+            } else if (type === 'birra') {
+                modalTitle = `💡 Curiosità su ${name}`;
+                prompt = `Fornisci una curiosità o un fatto storico interessante sulla birra ${name} (${style}). Rispondi in italiano.`;
+                systemPrompt = "Sei un sommelier di birra. Fornisci un fatto curioso o storico sulla birra in questione, in modo amichevole e coinvolgente. La risposta deve essere in un singolo paragrafo.";
+            } else {
+                modalTitle = `🍹 Info su ${name}`;
+                prompt = `Quali sono gli abbinamenti ideali per la bibita ${name}? Rispondi in italiano.`;
+                systemPrompt = "Sei un esperto di soft drink. Rispondi con un suggerimento di abbinamento in modo conciso.";
+            }
+
+            titleEl.textContent = modalTitle;
+
+            const { text, sources } = await callGeminiApi(prompt, systemPrompt);
+            contentEl.textContent = text;
+            
+            if (sources.length > 0) {
+                const sourceList = sources.map(s => `<a href="${s.uri}" target="_blank" class="text-fuchsia-500 hover:text-fuchsia-600 hover:underline">${s.title}</a>`).join(', ');
+                footerEl.innerHTML = `Basato su fonti web: ${sourceList}`;
+            } else {
+                footerEl.innerHTML = `Informazione generata da LLM (Gemini).`;
+            }
+        }
+        
+        /** Gestisce l'aggiunta/rimozione dell'elemento alla selezione */
+        function toggleSelection(name) {
+            if (selectedItems.has(name)) {
+                // Se già presente, incrementa la quantità
+                let itemData = selectedItems.get(name);
+                itemData.count += 1;
+                selectedItems.set(name, itemData);
+            } else {
+                // Se non presente, aggiungi con quantità 1 e il tipo
+                const itemType = itemMap.get(name)?.type || 'birra'; // Default a 'birra' se non trovato
+                selectedItems.set(name, { count: 1, type: itemType });
+            }
+            renderSelectionSummary();
+            updateCardRing(name);
+            showConfirmationModal(name); // Mostra il modale di conferma
+        }
+
+        /** Funzione per aggiornare l'anello di selezione su una singola scheda */
+        function updateCardRing(name) {
+            // Usa la funzione di escaping robusta per il selettore
+            const escapedName = escapeCssValue(name);
+            document.querySelectorAll(`.card-item[data-name='${escapedName}']`).forEach(card => {
+                const item = itemMap.get(name);
+                const color = colorMap[item.type];
+
+                // Rimuove tutti gli anelli di selezione precedenti
+                card.classList.remove('ring-4', 'ring-offset-4', 'ring-amber-500', 'ring-emerald-600', 'ring-sky-500');
+
+                if (selectedItems.has(name)) {
+                    // Applica l'anello colorato della sezione + offset più grande
+                    card.classList.add('ring-4', 'ring-offset-4', color.ring);
+                }
+            });
+        }
+
+
+        /** Renderizza la sezione di riepilogo delle selezioni in formato "Formazione" */
+        function renderSelectionSummary() {
+            const summarySection = document.getElementById('selection-summary');
+            const summaryCountEl = document.getElementById('summary-count');
+            
+            const listBirreEl = document.getElementById('list-birre');
+            const listSpiritsEl = document.getElementById('list-superalcolici');
+            const listSoftDrinksEl = document.getElementById('list-bibite');
+
+            listBirreEl.innerHTML = '';
+            listSpiritsEl.innerHTML = '';
+            listSoftDrinksEl.innerHTML = '';
+
+            let totalCount = 0;
+            let hasItems = false;
+
+            selectedItems.forEach((itemData, name) => {
+                totalCount += itemData.count;
+                hasItems = true;
+
+                const colorConfig = colorMap[itemData.type];
+
+                const badge = document.createElement('div');
+                badge.className = `${colorConfig.badgeBg} ${colorConfig.badgeText} text-sm px-3 py-1.5 rounded-lg font-semibold shadow-md flex items-center justify-between transition duration-150`;
+                badge.innerHTML = `
+                    <span class="truncate">${name}</span>
+                    <div class="flex items-center space-x-2">
+                        <span class="text-base font-extrabold">${itemData.count}</span>
+                        <!-- Pulsante per decrementare la quantità o rimuovere. Usa l'escaping anche qui. -->
+                        <button onclick="decrementSelection('${name.replace(/'/g, "\\'")}')" class="text-red-500 hover:text-red-700 p-1 rounded-full bg-white bg-opacity-70 transition duration-150 transform hover:scale-110" title="Rimuovi 1">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                        </button>
+                    </div>
+                `;
+                
+                // Distribuisce il badge nella colonna corretta
+                if (itemData.type === 'birra') {
+                    listBirreEl.appendChild(badge);
+                } else if (itemData.type === 'superalcolico') {
+                    listSpiritsEl.appendChild(badge);
+                } else if (itemData.type === 'bibita') {
+                    listSoftDrinksEl.appendChild(badge);
+                }
+            });
+
+            summaryCountEl.textContent = totalCount;
+            if (hasItems) {
+                summarySection.classList.remove('hidden');
+            } else {
+                summarySection.classList.add('hidden');
+            }
+        }
+
+        /** Decrementa la selezione o la rimuove se la quantità è 1 */
+        function decrementSelection(name) {
+            if (selectedItems.has(name)) {
+                let itemData = selectedItems.get(name);
+                
+                if (itemData.count > 1) {
+                    itemData.count -= 1;
+                    selectedItems.set(name, itemData);
+                } else {
+                    selectedItems.delete(name);
+                }
+            }
+            renderSelectionSummary();
+
+            // Rimuove l'anello di selezione se l'elemento è stato completamente rimosso
+            if (!selectedItems.has(name)) {
+                 updateCardRing(name);
+            }
+        }
+
+
+        /** Funzione generica per creare le schede */
+        function generateCards(items, containerId, borderColor, type) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+
+            container.innerHTML = ''; 
+            
+            // Estrae le classi di colore dal type
+            const colorConfig = colorMap[type];
+            const [bgColor, textColor] = [colorConfig.bg, colorConfig.text];
+            const baseColorClass = borderColor.split('-')[1]; // es. 'amber'
+
+            const isSoftDrink = type === 'bibita';
+
+
+            items.forEach(item => {
+                const isSelected = selectedItems.has(item.name);
+
+                const card = document.createElement('div');
+                // Uso ring-offset-4 per un effetto più marcato e ring-opacity-100 per colore pieno
+                card.className = `card-item bg-white p-4 rounded-xl shadow-xl border-t-4 ${borderColor} transition duration-300 transform cursor-pointer relative 
+                                  ${isSelected ? 'ring-4 ring-offset-4 ' + colorConfig.ring : ''}`;
+                card.setAttribute('data-name', item.name);
+                
+                // Click sulla scheda intera (tranne il pulsante LLM) gestisce la selezione
+                card.onclick = () => toggleSelection(item.name);
+
+                const detailLabel = isSoftDrink ? "Volume:" : "ABV:";
+                const detailValue = isSoftDrink ? "33cl" : item.abv;
+                
+
+                let llmButton = '';
+                if (item.type !== 'bibita') { // Aggiunge il pulsante LLM solo per birre e superalcolici
+                    const action = item.type === 'birra' ? 'Curiosità' : 'Cocktail';
+                    llmButton = `
+                        <button 
+                            onclick="handleGeminiAction('${item.type}', '${item.name.replace(/'/g, "\\'")}', '${item.style.replace(/'/g, "\\'")}', event)" 
+                            class="absolute top-2 right-2 p-2 rounded-full bg-white bg-opacity-90 text-${baseColorClass}-600 hover:text-fuchsia-600 hover:bg-fuchsia-100 transition duration-150 shadow-md transform hover:scale-110 z-10"
+                            title="Chiedi a Gemini: ${action}"
+                        >
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.43 12.37 13 13.11 13 14h-2v-.5c0-1.11.45-2.11 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.34 1.7-.93 2.35z"/></svg>
+                        </button>
+                    `;
+                }
+
+                card.innerHTML = `
+                    ${llmButton}
+                    <div class="mb-2 flex items-center justify-center h-20 w-full p-2">
+                        <!-- Placeholder per l'immagine/logo con colori della sezione -->
+                        <img src="https://placehold.co/100x100/${bgColor}/${textColor}?text=${item.logoText}" alt="Logo ${item.name}" class="h-full w-auto max-w-full object-contain rounded-lg">
+                    </div>
+                    <h3 class="text-lg font-bold text-gray-900 truncate">${item.name}</h3>
+                    <p class="text-${baseColorClass}-600 text-xs font-semibold uppercase mb-2">${item.style}</p>
+                    <p class="text-gray-600 text-sm mb-3">${item.notes}</p>
+                    <div class="text-sm font-bold text-gray-800">
+                        ${detailLabel} <span class="text-${baseColorClass}-700">${detailValue}</span>
+                    </div>
+                    <div class="mt-2 text-xs text-fuchsia-600 font-semibold flex items-center">
+                        Clicca per aggiungere alla tua lista (+1)!
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Colori tema:
+            const amberColor = 'border-amber-500'; // Birre (Giallo/Ambra)
+            const emeraldColor = 'border-emerald-600'; // Superalcolici (Verde Scuro)
+            const skyColor = 'border-sky-400'; // Bibite (Blu/Azzurro)
+
+            // Genera le schede per tutte le sezioni, passando il colore del bordo e il tipo
+            generateCards(beers, 'beer-catalog-grid', amberColor, 'birra');
+            generateCards(spirits, 'spirits-catalog-grid', emeraldColor, 'superalcolico');
+            generateCards(softDrinks, 'softdrinks-catalog-grid', skyColor, 'bibita');
+
+            // Inizializza il riepilogo
+            renderSelectionSummary();
+
+            // Logica per l'anno corrente nel footer
+            document.getElementById('current-year').textContent = new Date().getFullYear();
+
+            // Logica per il toggle del menu mobile
+            const mobileMenuButton = document.getElementById('mobile-menu-button');
+            const mobileMenu = document.getElementById('mobile-menu');
+
+            if (mobileMenuButton && mobileMenu) {
+                mobileMenuButton.addEventListener('click', () => {
+                    mobileMenu.classList.toggle('hidden');
+                });
+            }
+        });
+    </script>
+</body>
+</html>
